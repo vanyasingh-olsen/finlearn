@@ -1,0 +1,107 @@
+[
+  {
+    "name": "CNBC",
+    "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
+    "topic": "Markets"
+  },
+  {
+    "name": "CNBC Finance",
+    "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html",
+    "topic": "Markets"
+  },
+  {
+    "name": "MarketWatch",
+    "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+    "topic": "Markets"
+  },
+  {
+    "name": "Economic Times",
+    "url": "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms",
+    "topic": "India"
+  },
+  {
+    "name": "Mint",
+    "url": "https://www.livemint.com/rss/markets",
+    "topic": "India"
+  },
+  {
+    "name": "TechCrunch Venture",
+    "url": "https://techcrunch.com/category/venture/feed/",
+    "topic": "VC and deals"
+  },
+  {
+    "name": "Crunchbase News",
+    "url": "https://news.crunchbase.com/feed/",
+    "topic": "VC and deals"
+  },
+  {
+    "name": "Inc42",
+    "url": "https://inc42.com/feed/",
+    "topic": "VC and deals"
+  },
+  {
+    "name": "Federal Reserve",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "topic": "Macro"
+  },
+  {
+    "name": "ECB",
+    "url": "https://www.ecb.europa.eu/rss/press.html",
+    "topic": "Macro"
+  },
+  {
+    "name": "RBI",
+    "url": "https://rbi.org.in/pressreleases_rss.xml",
+    "topic": "Macro"
+  },
+  {
+    "name": "The Verge AI",
+    "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "topic": "AI"
+  },
+  {
+    "name": "MIT Tech Review AI",
+    "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+    "topic": "AI"
+  },
+  {
+    "name": "Google AI",
+    "url": "https://blog.google/technology/ai/rss/",
+    "topic": "AI"
+  },
+  {
+    "name": "OpenAI",
+    "url": "https://openai.com/news/rss.xml",
+    "topic": "AI"
+  },
+  {
+    "name": "BBC Business",
+    "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "topic": "Markets"
+  },
+  {
+    "name": "Hindu BusinessLine",
+    "url": "https://www.thehindubusinessline.com/markets/feeder/default.rss",
+    "topic": "India"
+  },
+  {
+    "name": "Mint Companies",
+    "url": "https://www.livemint.com/rss/companies",
+    "topic": "India"
+  },
+  {
+    "name": "ET Startups",
+    "url": "https://economictimes.indiatimes.com/small-biz/startups/rssfeeds/11993034.cms",
+    "topic": "VC and deals"
+  },
+  {
+    "name": "SEC",
+    "url": "https://www.sec.gov/news/pressreleases.rss",
+    "topic": "Regulation"
+  },
+  {
+    "name": "SEBI",
+    "url": "https://www.sebi.gov.in/sebirss.xml",
+    "topic": "Regulation"
+  }
+]
