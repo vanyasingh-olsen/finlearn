@@ -13,7 +13,7 @@ const fresh = () => ({
   saved: {}, // news url -> { title, source, topic, at }
   custom: {}, // id -> own glossary term { id, term, cat, def, ex }
   days: [], // active days, for streak
-  theme: 'auto',
+  theme: 'light',
   updatedAt: 0,
 });
 

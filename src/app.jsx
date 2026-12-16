@@ -3,6 +3,7 @@ import { Newspaper, GraduationCap, Hammer, BookA, Landmark, Briefcase, Settings 
 import { useHash } from './lib/util.js';
 import { useStore, streak, setTheme, isDue } from './lib/store.js';
 import { useContent } from './lib/content.js';
+import { XpChip, Hero, Celebrate } from './components/Xp.jsx';
 import { Strip } from './components/Strip.jsx';
 import { SearchPalette, SearchButton } from './components/Search.jsx';
 import { Today } from './views/Today.jsx';
@@ -30,9 +31,9 @@ function useTheme(pref) {
   useEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
-      const t = pref === 'auto' ? (mq.matches ? 'light' : 'dark') : pref;
+      const t = pref === 'auto' ? 'light' : pref;
       document.documentElement.dataset.theme = t;
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f4f0e6' : '#14110d');
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#FBF7EF' : '#0F1A2E');
     };
     apply();
     mq.addEventListener('change', apply);
@@ -81,7 +82,7 @@ export function App() {
   return (
     <div class="shell">
       <aside class="rail">
-        <div class="brand">FIN<b>LEARN</b></div>
+        <div class="brand"><span class="logo" aria-hidden="true">F</span><span>Fin<b>Learn</b></span></div>
         <nav class="nav" aria-label="Main">{NAV.map(link)}</nav>
         <div class="grow" />
         <nav class="nav" aria-label="More">{EXTRA.map(link)}</nav>
@@ -89,7 +90,8 @@ export function App() {
       <div class="main">
         <div class="topbar">
           <b>{date}</b>
-          <span title="Days in a row with activity"><Flame size={13} style="vertical-align:-2px" /> {streak(s.days)}d</span>
+          <span title="Days in a row with activity" class="streakchip"><Flame size={14} aria-hidden="true" /> {streak(s.days)}</span>
+          <XpChip />
           <a href="#/cards" style="color:inherit">{due} due</a>
           <span class="sp" />
           <button class="ghost sm search-btn" onClick={() => setSearching(true)} aria-label="Search (Ctrl+K)"><span class="muted">Search</span><kbd>Ctrl K</kbd></button>
@@ -101,7 +103,8 @@ export function App() {
           </button>
         </div>
         <Strip />
-        <main class="page">{view}</main>
+        <main class="page">{!section || section === 'today' ? <Hero /> : null}{view}</main>
+        <Celebrate />
       </div>
       <nav class="tabbar" aria-label="Main">{NAV.map(link)}</nav>
       <SearchPalette open={searching} onClose={() => setSearching(false)} />
