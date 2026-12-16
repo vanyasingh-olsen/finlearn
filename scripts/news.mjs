@@ -2,6 +2,7 @@
 // with GEMINI_API_KEY it adds ranking, topic and an impact note per story.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { parseFeed, dedupe, recent, cleanAi, TOPICS } from './news-lib.mjs';
+import { fetchMarkets } from './markets.mjs';
 
 const OUT = process.env.NEWS_OUT || 'public/news.json';
 const feeds = JSON.parse(readFileSync(new URL('./feeds.json', import.meta.url)));
@@ -40,7 +41,8 @@ ${list}`;
   return rows.map((r) => cleanAi(r, batch)).filter(Boolean);
 }
 
-const results = await Promise.allSettled(feeds.map(getFeed));
+const [results, markets] = await Promise.all([Promise.allSettled(feeds.map(getFeed)), fetchMarkets()]);
+console.log(`markets ${markets.length}`);
 const failed = [];
 let all = [];
 results.forEach((r, i) => (r.status === 'fulfilled' ? (all = all.concat(r.value)) : failed.push(`${feeds[i].name}: ${r.reason?.message}`)));
@@ -77,5 +79,5 @@ if (!items) {
 }
 
 const clean = items.map(({ title, url, source, topic, published, impact, summary }) => ({ title, url, source, topic, published: Number.isNaN(Date.parse(published)) ? undefined : new Date(published).toISOString(), impact, summary }));
-writeFileSync(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), mode, model: mode === 'ai' ? MODEL : null, items: clean }, null, 1));
+writeFileSync(OUT, JSON.stringify({ generatedAt: new Date().toISOString(), markets, mode, model: mode === 'ai' ? MODEL : null, items: clean }, null, 1));
 console.log(`wrote ${clean.length} stories (${mode}) to ${OUT}`);

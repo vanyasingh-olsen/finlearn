@@ -1,16 +1,17 @@
 import { useState } from 'preact/hooks';
 import { PageHead, Back } from '../components.jsx';
-import { HISTORY, HIST, KINDS } from '../content/history.js';
-import { TERM } from '../content/glossary.js';
+import { useContent } from '../lib/content.js';
 
 export function History({ path }) {
   const [kind, setKind] = useState('All');
+  const { history: HISTORY, hist: HIST, term: TERM } = useContent();
+  const KINDS = [...new Set(HISTORY.map((x) => x.kind))];
   const c = HIST[path[0]];
   if (c) {
     return (
       <div class="stack">
         <Back to="/history">History</Back>
-        <PageHead title={c.title} sub={`${c.kind} · ${c.year}`} />
+        <PageHead title={c.title} sub={`${c.kind} · ${c.year}${c.ai ? ' · AI-drafted: check against a source' : ''}`} />
         <div class="grid g3">
           {c.facts.map(([l, v]) => (
             <div class="kpi"><div class="l">{l}</div><div class="v" style="font-size:1.05rem;font-family:var(--sans)">{v}</div></div>
@@ -28,8 +29,8 @@ export function History({ path }) {
           <p>{c.broke}</p>
           <h2>The lesson</h2>
           <blockquote>{c.lesson}</blockquote>
-          {c.terms.length > 0 && (
-            <p>Terms to know: {c.terms.map((t, i) => <span>{i ? ', ' : ''}<a class="term" href={`#/glossary/${t}`}>{TERM[t].term}</a></span>)}</p>
+          {c.terms.filter((t) => TERM[t]).length > 0 && (
+            <p>Terms to know: {c.terms.filter((t) => TERM[t]).map((t, i) => <span>{i ? ', ' : ''}<a class="term" href={`#/glossary/${t}`}>{TERM[t].term}</a></span>)}</p>
           )}
         </div>
       </div>

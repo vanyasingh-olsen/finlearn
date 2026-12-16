@@ -1,8 +1,10 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Newspaper, GraduationCap, Hammer, BookA, Landmark, Briefcase, Settings as Cog, Sun, Moon, Flame } from 'lucide-preact';
 import { useHash } from './lib/util.js';
 import { useStore, streak, setTheme, isDue } from './lib/store.js';
-import { GLOSSARY } from './content/glossary.js';
+import { useContent } from './lib/content.js';
+import { Strip } from './components/Strip.jsx';
+import { SearchPalette, SearchButton } from './components/Search.jsx';
 import { Today } from './views/Today.jsx';
 import { Learn } from './views/Learn.jsx';
 import { Build } from './views/Build.jsx';
@@ -42,9 +44,19 @@ export function App() {
   const hash = useHash();
   const s = useStore();
   useTheme(s.theme);
+  const c = useContent();
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const k = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setSearching(true); }
+      else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); setSearching(true); }
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, []);
   const [section, ...rest] = hash.split('/').filter(Boolean);
   const dark = document.documentElement.dataset.theme !== 'light';
-  const due = GLOSSARY.filter((t) => s.cards[t.id] && isDue(s.cards[t.id])).length;
+  const due = c.glossary.filter((t) => s.cards[t.id] && isDue(s.cards[t.id])).length;
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short' });
 
   let view;
@@ -80,15 +92,19 @@ export function App() {
           <span title="Days in a row with activity"><Flame size={13} style="vertical-align:-2px" /> {streak(s.days)}d</span>
           <a href="#/cards" style="color:inherit">{due} due</a>
           <span class="sp" />
+          <button class="ghost sm search-btn" onClick={() => setSearching(true)} aria-label="Search (Ctrl+K)"><span class="muted">Search</span><kbd>Ctrl K</kbd></button>
+          <span class="mobile-only"><SearchButton onOpen={() => setSearching(true)} /></span>
           <a href="#/portfolio" class="mobile-only" style="color:inherit" aria-label="Portfolio"><Briefcase size={15} /></a>
           <a href="#/settings" class="mobile-only" style="color:inherit" aria-label="Settings"><Cog size={15} /></a>
           <button class="ghost sm icon-btn" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => setTheme(dark ? 'light' : 'dark')}>
             {dark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
         </div>
+        <Strip />
         <main class="page">{view}</main>
       </div>
       <nav class="tabbar" aria-label="Main">{NAV.map(link)}</nav>
+      <SearchPalette open={searching} onClose={() => setSearching(false)} />
     </div>
   );
 }

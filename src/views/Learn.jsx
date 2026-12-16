@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useState, useMemo } from 'preact/hooks';
+import { useContent } from '../lib/content.js';
 import { Lock, Check, Circle } from 'lucide-preact';
 import { PageHead, Panel, Md, Back } from '../components.jsx';
 import { TRACKS, LEVEL, levelState, PASS } from '../content/curriculum.js';
@@ -6,6 +7,7 @@ import { useStore, markLesson, setQuiz, setNote } from '../lib/store.js';
 
 export function Learn({ path }) {
   const [levelId, kind, itemId] = path;
+  if (levelId === 'lib') return itemId === 'quiz' ? <LibraryQuiz id={kind} /> : <Library id={kind} />;
   const lvl = LEVEL[levelId];
   if (lvl && kind === 'lesson') return <Lesson lvl={lvl} id={itemId} />;
   if (lvl && kind === 'quiz') return <Quiz lvl={lvl} />;
@@ -15,6 +17,7 @@ export function Learn({ path }) {
 
 function Overview() {
   const s = useStore();
+  const { lessons } = useContent();
   return (
     <div class="stack">
       <PageHead title="Learn" sub="Each level: lessons, then a quiz, then a build. Pass the quiz at 70% to unlock the build. Finish the build to open the next level." />
@@ -40,6 +43,12 @@ function Overview() {
           </div>
         </Panel>
       ))}
+      <Panel title="Library" flush right={<span style="text-transform:none;letter-spacing:0">Extra lessons, any order</span>}>
+        <a class="item" href="#/learn/lib">
+          <b>{lessons.length} lessons</b>
+          <span class="muted" style="display:block;font-size:13px">Valuation, M&A, PE, VC, macro, banking, India, careers and more. Added daily.</span>
+        </a>
+      </Panel>
     </div>
   );
 }
@@ -98,39 +107,55 @@ function Lesson({ lvl, id }) {
 }
 
 function Quiz({ lvl }) {
+  return (
+    <QuizPanel
+      questions={lvl.quiz}
+      title={`Quiz: ${lvl.title}`}
+      back={`/learn/${lvl.id}`}
+      backLabel={lvl.title}
+      onFinish={(pct) => setQuiz(lvl.id, pct)}
+      pass={(pct) => pct >= PASS}
+      passText="Passed. The build is unlocked."
+      failText={`Not yet. You need ${PASS}%. Re-read the lessons and try again.`}
+      next={{ label: 'Start the build', to: `/build/${lvl.build}` }}
+    />
+  );
+}
+
+export function QuizPanel({ questions, title, back, backLabel, onFinish, pass, passText, failText, next }) {
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
   const [fin, setFin] = useState(false);
-  const q = lvl.quiz[i];
+  const q = questions[i];
 
   const choose = (k) => {
     if (picked != null) return;
     setPicked(k);
     if (k === q.a) setScore(score + 1);
   };
-  const next = () => {
-    if (i + 1 < lvl.quiz.length) {
+  const advance = () => {
+    if (i + 1 < questions.length) {
       setI(i + 1);
       setPicked(null);
     } else {
-      setQuiz(lvl.id, Math.round((score / lvl.quiz.length) * 100));
+      onFinish(Math.round((score / questions.length) * 100));
       setFin(true);
     }
   };
   const retry = () => { setI(0); setPicked(null); setScore(0); setFin(false); };
 
   if (fin) {
-    const pct = Math.round((score / lvl.quiz.length) * 100);
-    const ok = pct >= PASS;
+    const pct = Math.round((score / questions.length) * 100);
+    const ok = pass(pct);
     return (
       <div class="stack">
-        <Back to={`/learn/${lvl.id}`}>{lvl.title}</Back>
+        <Back to={back}>{backLabel}</Back>
         <Panel title="Result">
           <p style="font-size:1.4rem" class={'num ' + (ok ? 'up' : 'down')}>{pct}%</p>
-          <p>{ok ? 'Passed. The build is unlocked.' : `Not yet. You need ${PASS}%. Re-read the lessons and try again.`}</p>
+          <p>{ok ? passText : failText}</p>
           <div class="row">
-            {ok && <a class="btn primary" href={`#/build/${lvl.build}`}>Start the build</a>}
+            {ok && next && <a class="btn primary" href={'#' + next.to}>{next.label}</a>}
             <button onClick={retry}>Retake</button>
           </div>
         </Panel>
@@ -139,8 +164,8 @@ function Quiz({ lvl }) {
   }
   return (
     <div class="stack">
-      <Back to={`/learn/${lvl.id}`}>{lvl.title}</Back>
-      <PageHead title={`Quiz: ${lvl.title}`} sub={`Question ${i + 1} of ${lvl.quiz.length}`} />
+      <Back to={back}>{backLabel}</Back>
+      <PageHead title={title} sub={`Question ${i + 1} of ${questions.length}`} />
       <Panel>
         <h2 style="margin-bottom:6px">{q.q}</h2>
         <div role="group" aria-label="Answers">
@@ -159,9 +184,63 @@ function Quiz({ lvl }) {
           </div>
         )}
         <div class="row" style="margin-top:12px">
-          <button class="primary" disabled={picked == null} onClick={next}>{i + 1 < lvl.quiz.length ? 'Next' : 'See result'}</button>
+          <button class="primary" disabled={picked == null} onClick={advance}>{i + 1 < questions.length ? 'Next' : 'See result'}</button>
         </div>
       </Panel>
     </div>
   );
+}
+
+// ---------- Library: AI-drafted lessons, not part of the unlock path ----------
+function Library({ id }) {
+  const { lessons, lesson } = useContent();
+  const s = useStore();
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('All');
+  const [lv, setLv] = useState('All');
+  const cats = useMemo(() => ['All', ...new Set(lessons.map((l) => l.cat))].sort((a, b) => (a === 'All' ? -1 : a.localeCompare(b))), [lessons]);
+  const open = lesson[id];
+
+  if (open) {
+    return (
+      <div class="stack">
+        <Back to="/learn/lib">Library</Back>
+        <PageHead title={open.title} sub={`${open.cat} · ${open.level} · AI-drafted: check key facts against a source`} />
+        <Md text={open.md} />
+        <Panel title="Your notes">
+          <textarea aria-label="Notes for this lesson" placeholder="Write in your own words. This is saved." value={s.notes[open.id] || ''} onInput={(e) => setNote(open.id, e.currentTarget.value)} />
+        </Panel>
+        <div class="row">
+          <a class="btn primary" href={`#/learn/lib/${open.id}/quiz`} onClick={() => markLesson(open.id)}>Mark done, take the quiz</a>
+        </div>
+      </div>
+    );
+  }
+  const k = q.trim().toLowerCase();
+  const list = lessons.filter((l) => (cat === 'All' || l.cat === cat) && (lv === 'All' || l.level === lv) && (!k || l.title.toLowerCase().includes(k)));
+  return (
+    <div class="stack">
+      <Back to="/learn">Learn</Back>
+      <PageHead title="Library" sub={`${lessons.length} extra lessons on everything from valuation to Indian regulation. New ones are added every day. Drafted by AI from a curated topic list, so verify key facts.`} />
+      <div class="row"><input style="max-width:340px" type="search" placeholder="Search lessons" aria-label="Search lessons" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></div>
+      <div class="chips scroll" role="group" aria-label="Category">{cats.map((c) => <button class="chip" aria-pressed={c === cat} onClick={() => setCat(c)}>{c}</button>)}</div>
+      <div class="chips scroll" role="group" aria-label="Level">{['All', 'Beginner', 'Intermediate', 'Advanced'].map((c) => <button class="chip" aria-pressed={c === lv} onClick={() => setLv(c)}>{c}</button>)}</div>
+      <div class="panel rows">
+        {list.map((l) => (
+          <a class="item" href={`#/learn/lib/${l.id}`}>
+            <div class="row sp-between"><b>{s.lessons[l.id] ? '✓ ' : ''}{l.title}</b><span class="tag">{l.level}</span></div>
+            <div class="muted" style="font-size:13px">{l.cat}</div>
+          </a>
+        ))}
+        {!list.length && <div class="empty">{lessons.length ? 'No lessons match.' : 'Library lessons appear after the next daily update.'}</div>}
+      </div>
+    </div>
+  );
+}
+
+function LibraryQuiz({ id }) {
+  const { lesson } = useContent();
+  const l = lesson[id];
+  if (!l) return <div class="empty">Lesson not found.</div>;
+  return <QuizPanel questions={l.quiz} title={`Quiz: ${l.title}`} back={`/learn/lib/${l.id}`} backLabel={l.title} onFinish={() => {}} pass={(p) => p >= 60} passText="Well done." failText="Re-read the lesson and try again." />;
 }

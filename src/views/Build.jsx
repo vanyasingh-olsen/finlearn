@@ -7,6 +7,9 @@ import Dcf, { DEF as DCF } from '../builds/dcf.jsx';
 import Comps, { DEF as COMPS } from '../builds/comps.jsx';
 import Lbo, { DEF as LBO } from '../builds/lbo.jsx';
 import CapTable, { DEF as CAP } from '../builds/captable.jsx';
+import Merger, { DEF as MERGER } from '../builds/merger.jsx';
+import Fund, { DEF as FUND } from '../builds/fund.jsx';
+import Saas, { DEF as SAAS } from '../builds/saas.jsx';
 
 const BUILDS = [
   { def: RATIOS, C: Ratios },
@@ -14,6 +17,9 @@ const BUILDS = [
   { def: COMPS, C: Comps },
   { def: LBO, C: Lbo },
   { def: CAP, C: CapTable },
+  { def: MERGER, C: Merger },
+  { def: FUND, C: Fund },
+  { def: SAAS, C: Saas },
 ];
 
 export function Build({ path }) {

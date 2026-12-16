@@ -1,109 +1,100 @@
-import { useEffect, useState } from 'preact/hooks';
-import { ExternalLink, ArrowRight } from 'lucide-preact';
-import { PageHead, Panel } from '../components.jsx';
-import { useStore, isDue, streak } from '../lib/store.js';
-import { GLOSSARY } from '../content/glossary.js';
+import { useState, useMemo } from 'preact/hooks';
+import { ExternalLink, ArrowRight, Bookmark, BookmarkCheck } from 'lucide-preact';
+import { Panel } from '../components.jsx';
+import { Linkify } from '../components/Linkify.jsx';
+import { useStore, isDue, streak, toggleSaved } from '../lib/store.js';
+import { useContent } from '../lib/content.js';
+import { useNews } from '../lib/news.js';
 import { nextStep } from '../lib/progress.js';
 import { ago } from '../lib/util.js';
 
 const STALE_HOURS = 36;
+const dayNo = () => Math.floor((Date.now() + 5.5 * 36e5) / 864e5); // IST day
 
 export function Today() {
   const s = useStore();
-  const [news, setNews] = useState(null); // null loading, false failed
+  const c = useContent();
+  const news = useNews();
   const [topic, setTopic] = useState('All');
-  useEffect(() => {
-    fetch('news.json', { cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setNews)
-      .catch(() => setNews(false));
-  }, []);
 
   const step = nextStep(s);
-  const due = GLOSSARY.filter((t) => s.cards[t.id] && isDue(s.cards[t.id])).length;
-  const unseen = GLOSSARY.filter((t) => !s.cards[t.id]).length;
+  const due = c.glossary.filter((t) => s.cards[t.id] && isDue(s.cards[t.id])).length;
+  const fresh = c.glossary.filter((t) => !s.cards[t.id]).length;
+  const term = c.glossary[dayNo() % c.glossary.length];
+  const kase = c.history[dayNo() % c.history.length];
+  const saved = Object.entries(s.saved).map(([url, v]) => ({ url, ...v })).sort((a, b) => b.at - a.at);
+
   const items = news?.items || [];
-  const topics = ['All', ...new Set(items.map((i) => i.topic))];
-  const shown = topic === 'All' ? items : items.filter((i) => i.topic === topic);
+  const topics = useMemo(() => ['All', ...new Set(items.map((i) => i.topic)), ...(saved.length ? ['Saved'] : [])], [items, saved.length]);
+  const shown = topic === 'All' ? items : topic === 'Saved' ? saved : items.filter((i) => i.topic === topic);
   const ageH = news?.generatedAt ? (Date.now() - new Date(news.generatedAt)) / 36e5 : null;
 
   return (
-    <div class="stack">
-      <PageHead title="Today" sub="Your next step first, then the news." />
-
-      <div class="grid g3 today-top">
-        <Panel title="Next step">
-          {step ? (
-            <a href={'#' + step.to} class="row sp-between" style="text-decoration:none;color:inherit">
-              <span>
-                <b style="display:block">{step.label}</b>
-                <span class="muted" style="font-size:13px">{step.sub}</span>
-              </span>
-              <ArrowRight size={18} color="var(--accent-text)" aria-hidden="true" />
-            </a>
-          ) : (
-            <span class="muted">All current levels finished. New levels will appear as content is added.</span>
-          )}
-        </Panel>
-        <Panel title="Flashcards">
-          <a href="#/cards" style="text-decoration:none;color:inherit" class="row sp-between">
-            <span>
-              <b class="num" style="font-size:1.3rem">{due}</b> due
-              <span class="muted" style="display:block;font-size:13px">{unseen} new terms to start</span>
-            </span>
-            <ArrowRight size={18} color="var(--accent-text)" aria-hidden="true" />
-          </a>
-        </Panel>
-        <Panel title="Streak">
-          <b class="num" style="font-size:1.3rem">{streak(s.days)}</b> days
-          <span class="muted" style="display:block;font-size:13px">Any lesson, quiz, card or build counts.</span>
-        </Panel>
-      </div>
-
-      <Panel
-        title="Finance and AI news"
-        flush
-        right={news?.generatedAt && <span class="mono" style="text-transform:none;letter-spacing:0">updated {ago(news.generatedAt) === 'now' ? 'just now' : ago(news.generatedAt) + ' ago'}</span>}
-      >
-        {news === null && <div class="empty">Loading news…</div>}
-        {news === false && (
-          <div class="empty">
-            No news file yet. It is created by the daily job (see Settings, "Daily news"). Lessons and builds work without it.
-          </div>
-        )}
-        {news && ageH > STALE_HOURS && (
-          <div class="notice warn" style="margin:12px">
-            News is {Math.floor(ageH / 24)} days old. The daily job may have failed: check the Actions tab of your repository.
-          </div>
-        )}
+    <div class="today">
+      <section class="feed" aria-label="News">
+        <div class="feed-head">
+          <h1>Today</h1>
+          {news?.generatedAt && <span class="mono muted" style="font-size:12px">{news.mode === 'ai' ? 'AI-summarised' : 'headlines'} · updated {ago(news.generatedAt) === 'now' ? 'just now' : ago(news.generatedAt) + ' ago'}</span>}
+        </div>
         {news && (
-          <div style="padding:10px 14px;border-bottom:1px solid var(--line)">
-            <div class="chips scroll" role="group" aria-label="Filter by topic">
-              {topics.map((t) => (
-                <button class="chip" aria-pressed={t === topic} onClick={() => setTopic(t)}>
-                  {t}
-                </button>
-              ))}
-            </div>
+          <div class="chips scroll" role="group" aria-label="Filter by topic">
+            {topics.map((t) => <button class="chip" aria-pressed={t === topic} onClick={() => setTopic(t)}>{t}</button>)}
           </div>
         )}
-        {news && !shown.length && <div class="empty">Nothing in this topic today.</div>}
-        <div class="rows">
+        {news === undefined && <div class="empty">Loading news…</div>}
+        {news === null && <div class="panel empty">No news yet. The daily job writes it each morning. Lessons and builds work without it.</div>}
+        {news && ageH > STALE_HOURS && <div class="notice warn">News is {Math.floor(ageH / 24)} days old: the daily job may have failed. Check the Actions tab of the repository.</div>}
+        {news && !shown.length && <div class="empty">Nothing here.</div>}
+        <div class="stories">
           {shown.map((n) => (
-            <a class="item" href={n.url} target="_blank" rel="noopener noreferrer">
+            <article class="story" key={n.url}>
               <div class="news-head">
                 <span class="tag">{n.topic}</span>
                 <span class="src">{n.source}</span>
                 {n.published && <time dateTime={n.published}>{ago(n.published)}</time>}
-                <ExternalLink size={12} aria-hidden="true" color="var(--muted)" />
               </div>
-              <div class="news-title">{n.title}</div>
-              {n.impact ? <div class="news-impact"><b>Impact:</b> {n.impact}</div> : n.summary ? <div class="news-impact">{n.summary}</div> : null}
-            </a>
+              <a class="news-title" href={n.url} target="_blank" rel="noopener noreferrer">{n.title}<ExternalLink size={12} aria-hidden="true" /></a>
+              {n.impact ? <p class="news-impact"><b>Impact</b> <Linkify text={n.impact} /></p> : n.summary ? <p class="news-impact">{n.summary}</p> : null}
+              <button class="ghost sm save" aria-pressed={!!s.saved[n.url]} aria-label={s.saved[n.url] ? 'Remove from saved' : 'Save story'} onClick={() => toggleSaved(n)}>
+                {s.saved[n.url] ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+              </button>
+            </article>
           ))}
         </div>
-        {news && <div class="muted" style="padding:10px 14px;font-size:12px">{news.mode === 'ai' ? 'Summaries and impact written by an AI model from the linked sources: check the source before relying on a number.' : 'Headlines only from free RSS feeds. Add a Gemini key to get impact notes.'}</div>}
-      </Panel>
+        {news?.mode === 'ai' && <p class="muted" style="font-size:12px">Impact notes are written by an AI model from the headline and snippet. Open the source before relying on a number.</p>}
+      </section>
+
+      <aside class="side" aria-label="Your day">
+        <Panel title="Your day" flush>
+          <div class="rows">
+            {step ? (
+              <a class="item" href={'#' + step.to}>
+                <span class="row sp-between" style="flex-wrap:nowrap"><span><b>{step.label}</b><span class="muted" style="display:block;font-size:13px">{step.sub}</span></span><ArrowRight size={16} color="var(--accent-text)" aria-hidden="true" /></span>
+              </a>
+            ) : <div class="item muted">All current levels finished.</div>}
+            <a class="item" href="#/cards">
+              <span class="row sp-between" style="flex-wrap:nowrap"><span><b>{due} flashcards due</b><span class="muted" style="display:block;font-size:13px">{fresh} new terms waiting</span></span><ArrowRight size={16} color="var(--accent-text)" aria-hidden="true" /></span>
+            </a>
+            <div class="item"><b class="num">{streak(s.days)}</b> day streak <span class="muted" style="font-size:13px">· any lesson, quiz, card or build counts</span></div>
+          </div>
+        </Panel>
+        {term && (
+          <Panel title="Term of the day" flush>
+            <a class="item" href={`#/glossary/${term.id}`}>
+              <b>{term.term}</b> {term.ai && <span class="tag">AI-drafted</span>}
+              <span class="news-impact" style="display:block">{term.def.length > 170 ? term.def.slice(0, 167) + '…' : term.def}</span>
+            </a>
+          </Panel>
+        )}
+        {kase && (
+          <Panel title="From history" flush>
+            <a class="item" href={`#/history/${kase.id}`}>
+              <b class="mono" style="color:var(--accent-text)">{kase.year}</b> <b>{kase.title}</b> {kase.ai && <span class="tag">AI-drafted</span>}
+              <span class="news-impact" style="display:block">{kase.blurb}</span>
+            </a>
+          </Panel>
+        )}
+      </aside>
     </div>
   );
 }

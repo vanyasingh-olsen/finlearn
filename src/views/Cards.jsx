@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'preact/hooks';
 import { PageHead, Back } from '../components.jsx';
-import { GLOSSARY } from '../content/glossary.js';
+import { useContent } from '../lib/content.js';
 import { useStore, review, isDue } from '../lib/store.js';
 
 const SESSION = 10;
 
 export function Cards() {
   const s = useStore();
+  const { glossary: GLOSSARY } = useContent();
   const [shown, setShown] = useState(false);
   const [done, setDone] = useState(0);
   // Fixed deck for the session: due cards first, then up to 5 new ones.

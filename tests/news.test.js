@@ -31,3 +31,11 @@ test('cleanAi rejects bad index, empty impact; fixes bad topic and importance', 
   assert.equal(ok.importance, 5);
   assert.equal(ok.impact, 'Rates up.');
 });
+
+import { parseChart } from '../scripts/markets.mjs';
+test('parseChart extracts price and previous close, rejects junk', () => {
+  const ok = parseChart({ chart: { result: [{ meta: { regularMarketPrice: 110, chartPreviousClose: 50, currency: 'INR' }, indicators: { quote: [{ close: [90, 100, 110] }] } }] } });
+  assert.deepEqual(ok, { price: 110, prev: 100, currency: 'INR' });
+  assert.equal(parseChart({ chart: { result: null } }), null);
+  assert.equal(parseChart({ chart: { result: [{ meta: { regularMarketPrice: 5 }, indicators: { quote: [{ close: [0, 0] }] } }] } }), null);
+});

@@ -66,3 +66,51 @@ test('mergeState keeps best quiz score, union of built, newest portfolio item', 
   assert.equal(m.days.length, 2);
   assert.equal(m.updatedAt, 9);
 });
+
+import { merger, fund, saas } from '../src/lib/fin.js';
+
+test('merger: all-stock, no synergies, hand check', () => {
+  // acquirer NI 100 on 100 shares at 20 (EPS 1, P/E 20). target NI 20, buy equity for 200 (P/E 10) in stock.
+  const r = merger({ acqNi: 100, acqShares: 100, acqPrice: 20, tgtNi: 20, tgtShares: 10, offerPrice: 20, cashPct: 0, rate: 0.1, tax: 0.25, synergies: 0 });
+  close(r.newShares, 10);
+  close(r.eps1, 120 / 110);
+  assert.ok(r.accretion > 0); // target P/E 10 < acquirer P/E 20
+});
+test('merger: all-cash adds after-tax interest and no shares', () => {
+  const r = merger({ acqNi: 100, acqShares: 100, acqPrice: 20, tgtNi: 20, tgtShares: 10, offerPrice: 20, cashPct: 1, rate: 0.1, tax: 0.25, synergies: 0 });
+  close(r.newShares, 0);
+  close(r.interest, 200 * 0.1 * 0.75);
+  close(r.pfNi, 120 - 15);
+});
+test('merger: breakeven synergies give zero accretion', () => {
+  const p = { acqNi: 100, acqShares: 100, acqPrice: 10, tgtNi: 5, tgtShares: 10, offerPrice: 30, cashPct: 0.5, rate: 0.1, tax: 0.25 };
+  const base = merger({ ...p, synergies: 0 });
+  const r = merger({ ...p, synergies: base.breakevenSynergies });
+  close(r.accretion, 0, 1e-9);
+});
+
+test('fund: 100 fund, 2% fee 10y, 20% carry: hand check', () => {
+  const r = fund({ size: 100, feePct: 0.02, years: 10, carryPct: 0.2, deployYears: 4, exitYear: 8, buckets: [{ share: 1, moic: 2 }] });
+  close(r.fees, 20);
+  close(r.invested, 80);
+  close(r.gross, 160);
+  close(r.carry, 12); // (160 - 100) * 20%
+  close(r.net, 148);
+  close(r.tvpi, 1.48);
+});
+test('fund: no carry on a loss', () => assert.equal(fund({ size: 100, feePct: 0.02, years: 10, carryPct: 0.2, deployYears: 4, exitYear: 8, buckets: [{ share: 1, moic: 1 }] }).carry, 0));
+
+test('saas: churn and expansion offset; new MRR adds each month', () => {
+  const r = saas({ mrr0: 100, newCustomers: 1, arpa: 10, expansion: 0.01, churn: 0.01, months: 12, spend: 20, gm: 0.8, otherCosts: 10, cash0: 1000 });
+  close(r.rows[11].mrr, 100 + 12 * 10);
+  close(r.nrr, 1);
+  close(r.cac, 20);
+  close(r.payback, 20 / 8);
+  close(r.ltv, 8 / 0.01);
+});
+
+test('irr copes with a negative flow after the payoff', () => {
+  const r = irr([0, -10, -10, 0, 60, -2]);
+  assert.ok(Number.isFinite(r));
+});
+test('irr of 2x in 5 years still right after the scan change', () => close(irr([-100, 0, 0, 0, 0, 200]), 2 ** 0.2 - 1, 1e-6));

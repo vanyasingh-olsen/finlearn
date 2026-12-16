@@ -1,5 +1,7 @@
 // Lessons are markdown. [[term-id]] becomes a link to the glossary.
 // Unlock rule: quiz >= 70% unlocks the build; finishing the build opens the next level in the track.
+import { MORE } from './levels-more.js';
+
 export const PASS = 70;
 
 export const TRACKS = [
@@ -316,6 +318,8 @@ Returns follow a [[power-law]]: a few winners return the fund. So a VC looks for
     ],
   },
 ];
+
+for (const t of TRACKS) t.levels.push(...(MORE[t.id] || []));
 
 export const LEVELS = TRACKS.flatMap((t) => t.levels.map((l, i) => ({ ...l, track: t.id, index: i, prev: t.levels[i - 1]?.id })));
 export const LEVEL = Object.fromEntries(LEVELS.map((l) => [l.id, l]));

@@ -10,6 +10,8 @@ const fresh = () => ({
   cards: {}, // termId -> { box, due, seen }
   portfolio: [], // { id, build, title, summary, data, updated }
   notes: {}, // lessonId -> text
+  saved: {}, // news url -> { title, source, topic, at }
+  custom: {}, // id -> own glossary term { id, term, cat, def, ex }
   days: [], // active days, for streak
   theme: 'auto',
   updatedAt: 0,
@@ -109,3 +111,18 @@ export function review(termId, knew) {
   });
 }
 export const isDue = (c) => !c || !c.due || c.due <= today();
+
+export function toggleSaved(item) {
+  update((s) => {
+    if (s.saved[item.url]) delete s.saved[item.url];
+    else s.saved[item.url] = { title: item.title, source: item.source, topic: item.topic, impact: item.impact, at: Date.now() };
+  });
+}
+
+export function addCustomTerm(t) {
+  update((s) => {
+    const id = 'my-' + (t.term.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || Date.now());
+    s.custom[id] = { id, term: t.term.trim(), cat: t.cat || 'My terms', def: t.def.trim(), ex: (t.ex || '').trim(), rel: [], mine: true };
+  });
+}
+export const removeCustomTerm = (id) => update((s) => void delete s.custom[id]);

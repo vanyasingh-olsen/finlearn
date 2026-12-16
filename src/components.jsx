@@ -1,7 +1,19 @@
 import { marked } from 'marked';
 import { TERM } from './content/glossary.js';
 
-marked.setOptions({ gfm: true, breaks: false });
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Lessons can come from an AI model: never let raw HTML or script links through.
+marked.use({
+  gfm: true,
+  renderer: {
+    html: ({ text }) => esc(text),
+    link({ href, tokens }) {
+      const ok = /^(https?:|#)/i.test(href || '');
+      const inner = this.parser.parseInline(tokens);
+      return ok ? `<a href="${esc(href)}" rel="noopener noreferrer">${inner}</a>` : inner;
+    },
+  },
+});
 
 /** Trusted, repo-authored markdown only. Never pass user text or fetched news here. */
 export function Md({ text }) {

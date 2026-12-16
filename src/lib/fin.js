@@ -50,13 +50,21 @@ export function dcf({ fcf, wacc: r, g, netDebt = 0, shares = 1, exitMultiple, fi
   return { pvFlows, tv, pvTv, ev, equity, perShare: equity / shares, tvShare: pvTv / ev };
 }
 
-/** IRR of flows where flows[0] is at t = 0. Bisection; NaN if no sign change. */
+/** IRR of flows where flows[0] is at t = 0. Scans for the first sign change, then bisects. NaN if none. */
 export function irr(flows) {
   const f = (r) => flows.reduce((s, x, i) => s + x / (1 + r) ** i, 0);
-  let lo = -0.99;
-  let hi = 10;
-  if (f(lo) * f(hi) > 0) return NaN;
-  for (let i = 0; i < 200; i++) {
+  let lo = -0.9;
+  let flo = f(lo);
+  let hi;
+  for (let r = -0.89; r <= 10; r += 0.01) {
+    const fr = f(r);
+    if (flo === 0) return lo;
+    if (flo * fr < 0) { hi = r; break; }
+    lo = r;
+    flo = fr;
+  }
+  if (hi === undefined) return NaN;
+  for (let i = 0; i < 100; i++) {
     const mid = (lo + hi) / 2;
     if (f(lo) * f(mid) <= 0) hi = mid;
     else lo = mid;
@@ -144,6 +152,72 @@ export function mergeState(a, b) {
   }
   out.portfolio = [...byId.values()].sort((x, y) => (y.updated || 0) - (x.updated || 0));
   out.notes = { ...(b.notes || {}), ...(a.notes || {}) };
+  out.saved = { ...(b.saved || {}), ...(a.saved || {}) };
+  out.custom = { ...(b.custom || {}), ...(a.custom || {}) };
   out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return out;
+}
+
+/**
+ * Merger model: pro forma EPS for the acquirer after buying a target with a mix of new debt and new shares.
+ * All amounts in the same currency unit. rate is the pre-tax interest rate on new debt.
+ */
+export function merger({ acqNi, acqShares, acqPrice, tgtNi, tgtShares, offerPrice, cashPct, rate, tax, synergies }) {
+  const price = offerPrice * tgtShares;
+  const cash = price * cashPct;
+  const stock = price - cash;
+  const newShares = stock / acqPrice;
+  const interest = cash * rate * (1 - tax);
+  const synAt = synergies * (1 - tax);
+  const pfNi = acqNi + tgtNi + synAt - interest;
+  const pfShares = acqShares + newShares;
+  const eps0 = acqNi / acqShares;
+  const eps1 = pfNi / pfShares;
+  // pre-tax synergies at which pro forma EPS equals standalone EPS
+  const be = ((eps0 * pfShares - (acqNi + tgtNi - interest)) / (1 - tax));
+  return { price, cash, stock, newShares, interest, pfNi, pfShares, eps0, eps1, accretion: eps1 / eps0 - 1, breakevenSynergies: be };
+}
+
+/**
+ * Venture fund model. Fees are charged on committed capital each year and come out of the fund,
+ * the rest is invested evenly over `deployYears`, and everything is returned at `exitYear`.
+ * Carry applies to profit after LPs get back all contributed capital (no hurdle: simplification).
+ * buckets: [{share, moic}] where share is the fraction of invested capital.
+ */
+export function fund({ size, feePct, years, carryPct, deployYears, exitYear, buckets }) {
+  const fees = size * feePct * years;
+  const invested = Math.max(size - fees, 0);
+  const gross = buckets.reduce((s, b) => s + invested * b.share * b.moic, 0);
+  const profit = gross - size;
+  const carry = Math.max(profit, 0) * carryPct;
+  const net = gross - carry;
+  const flows = Array(Math.max(exitYear, years, deployYears) + 1).fill(0);
+  for (let y = 1; y <= years; y++) flows[y] -= size * feePct;
+  for (let y = 1; y <= deployYears; y++) flows[y] -= invested / deployYears;
+  flows[exitYear] += net;
+  return { fees, invested, gross, carry, net, grossMoic: invested ? gross / invested : NaN, tvpi: net / size, irr: irr(flows), flows };
+}
+
+/** Monthly SaaS simulation. All money in one currency unit; rates are monthly fractions. */
+export function saas({ mrr0, newCustomers, arpa, expansion, churn, months, spend, gm, otherCosts, cash0 }) {
+  const rows = [];
+  let mrr = mrr0;
+  let cash = cash0;
+  for (let m = 1; m <= months; m++) {
+    mrr = mrr * (1 + expansion - churn) + newCustomers * arpa;
+    const profit = mrr * gm - spend - otherCosts;
+    cash += profit;
+    rows.push({ m, mrr, arr: mrr * 12, profit, cash });
+  }
+  const last = rows[rows.length - 1];
+  const yearAgo = months > 12 ? rows[months - 13].mrr : months === 12 ? mrr0 : NaN;
+  const growth = yearAgo > 0 ? last.mrr / yearAgo - 1 : NaN;
+  const cac = newCustomers ? spend / newCustomers : NaN;
+  const payback = cac / (arpa * gm);
+  const ltv = churn > 0 ? (arpa * gm) / churn : Infinity;
+  const nrr = (1 + expansion - churn) ** 12;
+  const burn = -last.profit;
+  const net12 = months >= 12 ? (last.mrr - (months > 12 ? rows[months - 13].mrr : mrr0)) * 12 : NaN;
+  const margin = last.profit / last.mrr;
+  return { rows, arr: last.arr, growth, cac, payback, ltv, ltvCac: ltv / cac, nrr, burn, runway: burn > 0 ? last.cash / burn : Infinity, burnMultiple: net12 > 0 && burn > 0 ? (burn * 12) / net12 : NaN, ruleOf40: Number.isFinite(growth) ? growth + margin : NaN, margin };
 }

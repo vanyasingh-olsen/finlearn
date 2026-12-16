@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -36,6 +36,20 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/news.mjs
+      # Grow the library: new glossary terms, history cases and lessons, drafted by AI and validated.
+      - name: Grow content
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node scripts/content.mjs
+      # Keep what was generated. A push made with GITHUB_TOKEN does not start another run.
+      - name: Save new content
+        continue-on-error: true
+        run: |
+          git config user.name "finlearn-bot"
+          git config user.email "finlearn-bot@users.noreply.github.com"
+          git add public/content
+          git diff --cached --quiet || (git commit -m "Daily content update" && git push)
       # Free-tier Supabase pauses after a week of no use; one cheap request a day prevents it.
       - name: Keep Supabase awake
         continue-on-error: true
