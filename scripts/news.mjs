@@ -6,7 +6,7 @@ import { parseFeed, dedupe, recent, cleanAi, TOPICS } from './news-lib.mjs';
 const OUT = process.env.NEWS_OUT || 'public/news.json';
 const feeds = JSON.parse(readFileSync(new URL('./feeds.json', import.meta.url)));
 const KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 const MAX_STORIES = 40;
 const UA = 'Mozilla/5.0 (compatible; FinLearnNewsBot/1.0)';
 

@@ -29,7 +29,7 @@ Progress is saved in the browser. Turn on sync (below) to share it between devic
 4. Open the app, Settings, enter your email, open the link you receive on each device.
 
 ## AI impact notes in the news (optional)
-Without a key the news is headlines only. For impact notes: create a free key at Google AI Studio and add it as repo **secret** `GEMINI_API_KEY`. The model is `gemini-2.5-flash` by default; override with the `GEMINI_MODEL` environment variable if Google renames it. If the AI step fails the job falls back to headlines.
+Without a key the news is headlines only. For impact notes: create a free key at Google AI Studio and add it as repo **secret** `GEMINI_API_KEY`. The model is `gemini-3.1-flash-lite` by default; override with the `GEMINI_MODEL` environment variable if Google renames it. If the AI step fails the job falls back to headlines.
 
 ## Adding content
 Lessons, quizzes: `src/content/curriculum.js`. Terms: `src/content/glossary.js`. History: `src/content/history.js`. News sources: `scripts/feeds.json`.
