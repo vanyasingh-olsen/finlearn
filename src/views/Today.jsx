@@ -47,7 +47,7 @@ export function Today() {
     setBusy(false);
     if (!j) return setNote('Could not reach the news. Check your connection and try again.');
     const fresh = (j.items || []).filter((i) => !before.has(i.url) && !isRead(i.url)).length;
-    setNote(fresh ? `${fresh} new ${fresh === 1 ? 'story' : 'stories'}.` : 'Nothing new yet. News updates each morning.');
+    setNote(fresh ? `${fresh} new ${fresh === 1 ? 'story' : 'stories'}.` : 'Nothing newer than what you have. Try again in a few minutes.');
   };
 
   return (
@@ -78,6 +78,7 @@ export function Today() {
             <SwipeCard class="story" key={n.url} onDismiss={() => markRead([n.url])}>
               <div class="news-head">
                 <span class="tag">{n.topic}</span>
+                {n.live && <span class="tag live">Live</span>}
                 <span class="src">{n.source}</span>
                 {n.published && <time dateTime={n.published}>{ago(n.published)}</time>}
               </div>

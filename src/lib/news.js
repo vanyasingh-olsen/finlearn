@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { fetchLive } from './live.js';
 
 let cache; // undefined = not asked, null = failed
 const subs = new Set();
@@ -14,17 +15,26 @@ function start() {
     .finally(() => subs.forEach((f) => f(cache)));
 }
 
-/** Fetch the newest news.json again. Resolves the news object, or null if it failed. */
+/** Reload news.json, then add live headlines from the source feeds. Resolves the news object, or null if nothing loaded. */
 export async function refreshNews() {
+  let base = null;
   try {
     const r = await fetch('news.json', { cache: 'reload' });
-    if (!r.ok) return null;
-    cache = await r.json();
-    subs.forEach((f) => f(cache));
-    return cache;
+    if (r.ok) base = await r.json();
   } catch {
-    return null;
+    /* offline: live headlines below may still work */
   }
+  base ||= cache;
+  let live = [];
+  try {
+    live = await fetchLive(base?.items || []);
+  } catch {
+    /* keep the saved news */
+  }
+  if (!base && !live.length) return null;
+  cache = { mode: 'headlines', ...base, items: [...live, ...(base?.items || [])], liveAt: live.length ? new Date().toISOString() : base?.liveAt };
+  subs.forEach((f) => f(cache));
+  return cache;
 }
 
 /** undefined while loading, null if unavailable, else the news object. */
