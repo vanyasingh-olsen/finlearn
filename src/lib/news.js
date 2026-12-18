@@ -14,6 +14,19 @@ function start() {
     .finally(() => subs.forEach((f) => f(cache)));
 }
 
+/** Fetch the newest news.json again. Resolves the news object, or null if it failed. */
+export async function refreshNews() {
+  try {
+    const r = await fetch('news.json', { cache: 'reload' });
+    if (!r.ok) return null;
+    cache = await r.json();
+    subs.forEach((f) => f(cache));
+    return cache;
+  } catch {
+    return null;
+  }
+}
+
 /** undefined while loading, null if unavailable, else the news object. */
 export function useNews() {
   const [n, set] = useState(cache);

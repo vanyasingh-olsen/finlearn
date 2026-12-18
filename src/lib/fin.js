@@ -154,6 +154,10 @@ export function mergeState(a, b) {
   out.notes = { ...(b.notes || {}), ...(a.notes || {}) };
   out.saved = { ...(b.saved || {}), ...(a.saved || {}) };
   out.custom = { ...(b.custom || {}), ...(a.custom || {}) };
+  out.dismissed = { ...(b.dismissed || {}) };
+  for (const k in a.dismissed || {}) {
+    if (!(k in out.dismissed) || Math.abs(a.dismissed[k]) >= Math.abs(out.dismissed[k])) out.dismissed[k] = a.dismissed[k];
+  }
   out.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return out;
 }

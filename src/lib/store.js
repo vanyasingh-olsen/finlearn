@@ -11,6 +11,7 @@ const fresh = () => ({
   portfolio: [], // { id, build, title, summary, data, updated }
   notes: {}, // lessonId -> text
   saved: {}, // news url -> { title, source, topic, at }
+  dismissed: {}, // news url -> +time swiped away as read, -time restored (latest wins on sync)
   custom: {}, // id -> own glossary term { id, term, cat, def, ex }
   days: [], // active days, for streak
   theme: 'light',
@@ -116,6 +117,16 @@ export function toggleSaved(item) {
   update((s) => {
     if (s.saved[item.url]) delete s.saved[item.url];
     else s.saved[item.url] = { title: item.title, source: item.source, topic: item.topic, impact: item.impact, at: Date.now() };
+  });
+}
+
+/** Mark stories read (hidden from the feed) or bring them back. */
+export function setRead(urls, read) {
+  update((s) => {
+    const t = Date.now();
+    for (const u of urls) s.dismissed[u] = read ? t : -t;
+    const keep = Object.entries(s.dismissed).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 600);
+    s.dismissed = Object.fromEntries(keep);
   });
 }
 

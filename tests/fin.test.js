@@ -114,3 +114,12 @@ test('irr copes with a negative flow after the payoff', () => {
   assert.ok(Number.isFinite(r));
 });
 test('irr of 2x in 5 years still right after the scan change', () => close(irr([-100, 0, 0, 0, 0, 200]), 2 ** 0.2 - 1, 1e-6));
+
+test('mergeState: newest read/restore wins per story', () => {
+  const a = { dismissed: { x: 100, y: -300 } };
+  const b = { dismissed: { x: -200, y: 250, z: 50 } };
+  const m = mergeState(a, b);
+  assert.equal(m.dismissed.x, -200);
+  assert.equal(m.dismissed.y, -300);
+  assert.equal(m.dismissed.z, 50);
+});

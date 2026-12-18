@@ -422,3 +422,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); outline
 @media (max-width: 1000px) { .today { grid-template-columns: minmax(0, 1fr); } .today > * { min-width: 0; } }
 .main, .page { min-width: 0; max-width: 100%; }
 html, body { overflow-x: hidden; }
+
+/* swipe-to-dismiss news, refresh, undo */
+.feed-head h1 { margin-right: auto; }
+.feed-head .ghost svg { vertical-align: -3px; }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.story.swipe { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.12s; }
+.story.swipe.dragging { transition: none; cursor: grabbing; }
+.story.swipe.armed { border-color: var(--accent); }
+.story .done { position: absolute; right: 8px; top: 50px; padding: 0; min-width: 36px; min-height: 36px; border-color: transparent; }
+.caught { display: grid; gap: 4px; justify-items: center; text-align: center; }
+.feed-foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 8px 0 16px; }
+.undobar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 999px; background: var(--text); color: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,0.25); font-size: 14px; }
+.undobar button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 700; cursor: pointer; }
+@media (min-width: 1001px) { .undobar { bottom: 24px; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .story.swipe { transition: none; } }
